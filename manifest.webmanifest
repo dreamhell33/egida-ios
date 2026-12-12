@@ -1,0 +1,16 @@
+{
+  "name": "Égida",
+  "short_name": "Égida",
+  "description": "Planeador y biblioteca para profesores. Funciona sin conexión.",
+  "lang": "es-CO",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#0b8a4a",
+  "icons": [
+    { "src": "logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

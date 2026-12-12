@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>ÉGIDA</title>
+<meta name="theme-color" content="#141020">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Égida">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app"></div>
+
+<!-- JSZip (opcional): necesario para importar paquetes .zip. Si falta, pickZip queda deshabilitado. -->
+<script src="vendor/jszip.min.js" onerror="window.__noJSZip=1"></script>
+<!-- Puente NB/FinanceNative reimplementado en JavaScript (APIs web) -->
+<script src="bridge.js"></script>
+<script>
+(function () {
+  function fail(msg) {
+    var a = document.getElementById('app');
+    if (a) a.innerHTML = '<div style="padding:24px;font-family:-apple-system,sans-serif;color:#3a2a2a">' + msg + '</div>';
+  }
+  if (!window.EgidaBridge) { fail('No se pudo cargar el puente (bridge.js).'); return; }
+  // Precargamos estado/licencia/módulos y recién entonces inyectamos app.js (lecturas síncronas listas).
+  window.EgidaBridge.init().then(function () {
+    var s = document.createElement('script');
+    s.src = 'app.js';
+    s.onerror = function () { fail('No se pudo cargar app.js.'); };
+    document.body.appendChild(s);
+  }).catch(function (e) {
+    fail('No se pudo iniciar Égida: ' + (e && e.message ? e.message : e));
+  });
+  // Service worker: offline + instalable (Añadir a inicio).
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  }
+})();
+</script>
+</body>
+</html>
