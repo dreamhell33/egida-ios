@@ -29,7 +29,7 @@ function save(){ try{ NB.save && NB.save(JSON.stringify(S)); }catch(e){} }
 /* ---------- Navegación ---------- */
 var stack = [{v:'inicio'}];
 function go(v, arg){ stack.push({v:v, arg:arg}); render(); }
-function goBack(){ if(stack.length>1){ stack.pop(); render(); return true; } return false; }
+function goBack(){ if(stack.length>1){ stack.pop(); render(); return true; } if(cur().v!=='inicio'){ resetTo('inicio'); return true; } return false; }
 function resetTo(v){ stack = [{v:v}]; render(); }
 function cur(){ return stack[stack.length-1]; }
 
@@ -63,22 +63,76 @@ function applyTheme(){
   document.documentElement.dataset.tema = 'noche';
   try{ NB.bar && NB.bar('#141020', false); }catch(e){}
 }
-var FONDOS=[['','Sin fondo'],['tablero','Pizarra'],['libros','Libros'],['utiles','Útiles'],['escritorio','Escritorio']];
+var FONDOS=[['tablero','Pizarra'],['libros','Libros'],['biblioteca','Biblioteca'],['utiles','Útiles'],['lapices','Papelería'],['escuela','Cuaderno'],['escritorio','Escritorio'],['globo','Globo'],['mapa','Mapa']];
+var FONDOS_COL=[
+  ['col-morado','Morado','linear-gradient(160deg,#2a2060,#0e0b1a)'],
+  ['col-azul','Azul noche','linear-gradient(160deg,#12315a,#0b1020)'],
+  ['col-indigo','Índigo','linear-gradient(160deg,#241b63,#0b0a1a)'],
+  ['col-verde','Verde','linear-gradient(160deg,#124035,#0b1a16)'],
+  ['col-teal','Turquesa','linear-gradient(160deg,#0e4747,#08201f)'],
+  ['col-vino','Vino','linear-gradient(160deg,#4a1730,#1a0b14)'],
+  ['col-ambar','Ámbar','linear-gradient(160deg,#4a3410,#1a1308)'],
+  ['col-grafito','Grafito','linear-gradient(160deg,#32323d,#121217)']
+];
+function fondoCol(k){ for(var i=0;i<FONDOS_COL.length;i++){ if(FONDOS_COL[i][0]===k) return FONDOS_COL[i][2]; } return ''; }
 function applyFondo(){
   var el=document.getElementById('bg');
   if(!el){ el=document.createElement('div'); el.id='bg'; document.body.insertBefore(el, document.body.firstChild); }
   var k=S.fondo||'';
-  if(!k){ el.style.display='none'; el.style.backgroundImage=''; }
-  else { el.style.display='block'; el.style.backgroundImage="url('fondos/fondo-"+k+".jpg')"; }
+  if(!k){ el.style.display='none'; el.style.backgroundImage=''; return; }
+  var c=fondoCol(k);
+  el.style.display='block';
+  el.style.backgroundImage = c ? c : "url('fondos/fondo-"+k+".jpg')";
 }
 function setFondo(k){ S.fondo=k; save(); applyFondo(); render(); }
 function accesosHtml(items){
+  // items: [vista, icono, titulo, descripcion?, navFn?]  (navFn por defecto 'resetTo')
   if(S.vista==='lista'){
-    return items.map(function(a){ return '<div class="card tap" onclick="resetTo(\''+a[0]+'\')"><div class="row"><div class="ico">'+a[1]+'</div><div class="gro"><b>'+esc(a[2])+'</b></div><span class="chev">›</span></div></div>'; }).join('');
+    return items.map(function(a){ var nav=a[4]||'resetTo'; return '<div class="card tap" onclick="'+nav+'(\''+a[0]+'\')"><div class="row"><div class="ico">'+a[1]+'</div><div class="gro"><b>'+esc(a[2])+'</b>'+(a[3]?'<small>'+esc(a[3])+'</small>':'')+'</div><span class="chev">›</span></div></div>'; }).join('');
   }
-  return '<div class="grid2">'+items.map(function(a){ return '<div class="card tap" onclick="resetTo(\''+a[0]+'\')"><div class="ico">'+a[1]+'</div><b>'+esc(a[2])+'</b></div>'; }).join('')+'</div>';
+  return '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">'+items.map(function(a){ var nav=a[4]||'resetTo'; return '<div class="card tap" style="text-align:center;padding:16px 6px" onclick="'+nav+'(\''+a[0]+'\')"><div class="ico" style="margin:0 auto 6px">'+a[1]+'</div><b style="font-size:.86rem;line-height:1.15">'+esc(a[2])+'</b></div>'; }).join('')+'</div>';
 }
 function toggleVista(){ S.vista = (S.vista==='lista')?'cuadricula':'lista'; save(); render(); }
+/* ---- Accesos rápidos del Inicio (editables) ---- */
+var FUNC_REG={
+  horario:['🗓️','Horario'], pend:['✅','Pendientes'], planeadores:['📓','Planeadores'],
+  evidencias:['📸','Evidencias'], notas:['📊','Mis planillas'], carpeta:['📁','Mi carpeta'],
+  calendario:['🗓️','Calendario'], efem:['📅','Efemérides'], reuniones:['👥','Reuniones'],
+  acudientes:['👨‍👩‍👧','Acudientes'], observador:['📝','Observador'], docs:['📁','Documentos'],
+  proyectos:['📂','Proyectos'], biblioteca:['📚','Biblioteca MEN'], modulos:['📦','Módulos'],
+  piar:['🧩','PIAR'], guiaProf:['📘','Guía profesor'], didacticas:['📒','Didácticas'],
+  actividades:['🎲','Lúdicas'], licencia:['🔑','Licencia'], tour:['🎓','Guía de la app'],
+  clases:['📋','Mis clases'], stats:['📊','Estadística'], demo:['🎬','Modo demo'],
+  admin:['🔑','Administración'], pres:['🎥','Presentación']
+};
+var FUNCS_CLIENTE=['horario','planeadores','notas','pend','evidencias','carpeta','calendario','efem','reuniones','acudientes','observador','docs','proyectos','biblioteca','modulos','piar','guiaProf','didacticas','actividades','licencia','tour'];
+var FUNCS_TECNICO=['admin','demo','pres','clases','stats'].concat(FUNCS_CLIENTE);
+function funcList(){ return isTech()?FUNCS_TECNICO:FUNCS_CLIENTE; }
+function defAccesos(){ return isTech()?['admin','demo','pres','tour','clases','modulos']:['horario','planeadores','notas','piar','guiaProf','tour']; }
+function accesosActivos(){ var a=(S.accesos&&S.accesos.length)?S.accesos:defAccesos(); var ok=funcList(); return a.filter(function(k){return ok.indexOf(k)>=0;}); }
+function vAccedit(){
+  var acs=accesosActivos();
+  var body='<div class="note">Marca las funciones que quieres como <b>accesos rápidos</b> en tu Inicio. Puedes cambiarlas cuando quieras.</div>';
+  body+='<div class="card"><div class="chks">'+funcList().map(function(k){ var f=FUNC_REG[k]||['•',k]; return '<label class="chk"><input type="checkbox" value="'+k+'"'+(acs.indexOf(k)>=0?' checked':'')+'> '+f[0]+' '+esc(f[1])+'</label>'; }).join('')+'</div><button class="btn" onclick="saveAccesos()">Guardar accesos</button></div>';
+  return shell('Accesos rápidos','Personaliza tu Inicio', body, true);
+}
+function saveAccesos(){ var ks=[].slice.call(document.querySelectorAll('#app .chk input:checked')).map(function(c){return c.value;}); S.accesos=ks; save(); resetTo('inicio'); }
+function tileGrid(items){
+  return '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0 4px">'+items.map(function(a){ return '<div class="card tap" style="text-align:center;padding:16px 6px;margin:0" onclick="'+a[2]+'"><div class="ico" style="margin:0 auto 6px">'+a[0]+'</div><b style="font-size:.84rem;line-height:1.15">'+esc(a[1])+'</b></div>'; }).join('')+'</div>';
+}
+function vConfig(){
+  var body=tileGrid([
+    ['⭐','Accesos rápidos','go(\'accedit\')'],
+    ['🔳',(S.vista==='lista'?'Vista: Lista':'Vista: Cuadrícula'),'toggleVista()'],
+    ['🎨','Fondo y colores','go(\'fondo\')'],
+    ['✏️','Mis datos','go(\'bienvenida\')'],
+    ['🔄','Actualizaciones','go(\'actualizar\')'],
+    ['💾','Copia de seguridad','go(\'backup\')'],
+    ['🎓','Guía de la app','go(\'tour\')'],
+    ['ℹ️','Acerca de','go(\'acerca\')']
+  ]);
+  return shell('Configuración','Ajustes y apariencia', body, true);
+}
 function vBackup(){
   var body='<div class="note">💾 Guarda una copia de seguridad <b>cifrada</b> de toda tu información (clases, notas, planeadores, horario, evidencias…). Al crearla, el teléfono te deja guardarla en <b>Google Drive</b> u otra carpeta. La proteges con una contraseña que solo tú conoces.</div>';
   body+='<div class="card"><label>Contraseña de la copia (mín. 6)</label><input id="bk_pw" type="password" placeholder="••••••"><button class="btn" onclick="bkExport()">💾 Crear copia y guardar</button><small class="muted">Al guardar, elige <b>Google Drive</b> para tenerla a salvo.</small></div>';
@@ -94,16 +148,33 @@ function diasDesde(iso){ if(!iso) return 99999; var a=new Date(iso+'T00:00:00'),
 // Banner en Inicio cuando hace mucho (o nunca) que no se respalda: lleva a Copia de seguridad.
 function backupBanner(){ var d=diasDesde(S.ultimoRespaldo); if(d<14) return '';
   var txt = S.ultimoRespaldo ? ('Hace '+d+' días que no haces una copia.') : ('Aún no has hecho una copia de seguridad.');
-  return '<div class="card tap" style="border:1px solid var(--danger)" onclick="resetTo(\'backup\')"><div class="row"><div class="ico">💾</div><div class="gro"><b>Respalda tu información</b><small>'+txt+' Guárdala en Google Drive para no perderla.</small></div><span class="chev">›</span></div></div>'; }
+  return '<div class="card tap" style="border:1px solid var(--danger)" onclick="go(\'backup\')"><div class="row"><div class="ico">💾</div><div class="gro"><b>Respalda tu información</b><small>'+txt+' Guárdala en Google Drive para no perderla.</small></div><span class="chev">›</span></div></div>'; }
 window.financeBackup=function(k,ok){ var el=document.getElementById('bk_msg'); if(k==='export'&&ok){ S.ultimoRespaldo=hoyISO(); save(); try{ syncAvisos(); }catch(e){} } if(k==='import'&&ok){ loadState(); try{ syncAvisos(); }catch(e){} } var msg = ok ? (k==='export'?'✅ Copia creada. Guárdala en Google Drive para tenerla a salvo.':'✅ Datos restaurados.') : '⚠️ No se pudo completar. Revisa la contraseña o el archivo.'; if(el) el.innerHTML='<div class="note">'+msg+'</div>'; else if(k==='import'&&ok) resetTo('inicio'); };
 
 /* ---------- Actualizaciones de contenido (canal propio) ---------- */
 function vActualizar(){
   var body='<div class="note">🔄 Égida trabaja sin conexión. Cuando tengas <b>internet</b>, aquí puedes <b>buscar y descargar</b> el contenido más reciente: lineamientos del Ministerio de Educación, módulos de clase y guías del PIAR. Tu información personal (notas, planeadores) no se toca ni se sube.</div>';
   body+='<button class="btn" onclick="updBuscar()">🔄 Buscar actualizaciones</button>';
+  body+='<button class="btn line" onclick="catBuscar()">📦 Descargar mis paquetes de clase</button>';
   body+='<div id="upd_msg" style="margin-top:12px"></div>';
   return shell('Actualizaciones','Contenido oficial y módulos', body, true);
 }
+function catBuscar(){ var el=document.getElementById('upd_msg'); if(el) el.innerHTML='<div class="note">⏳ Buscando tus paquetes… (necesita internet)</div>'; if(NB.catalog) NB.catalog(); else if(el) el.innerHTML='<div class="note">Esta versión no permite descargar paquetes.</div>'; }
+function catLabel(c){ return c.materia==='*' ? ('Primaria '+c.grado+'° (grado completo)') : (esc(c.materia)+' '+c.grado+'°'); }
+window.egidaCatalog=function(payload){
+  var el=document.getElementById('upd_msg');
+  var cat=null; try{ cat=JSON.parse(payload); }catch(e){}
+  if(!cat||!cat.length){ if(el) el.innerHTML='<div class="note">⚠️ No se pudo conectar o aún no hay catálogo. Revisa tu internet e inténtalo de nuevo.</div>'; return; }
+  var auth=[]; try{ auth=JSON.parse((NB.entKeys?NB.entKeys():'[]')||'[]'); }catch(e){}
+  var mine=cat.filter(function(c){ return auth.indexOf(c.pkg)>=0; });
+  if(!mine.length){ if(el) el.innerHTML='<div class="note">Aún no tienes paquetes de contenido activados. Pega tu <b>licencia</b> y tu <b>código de paquetes</b> en <b>Más › Licencia › Activar</b>, y vuelve aquí.</div>'; return; }
+  // url RELATIVA ("paquetes/<pkg>.egz"): cada puente (Android/web) la resuelve con su propia base.
+  _updPacks=mine.map(function(c){ return { id:c.pkg, version:1, titulo:(c.materia==='*'?('Primaria '+c.grado+'° (completo)'):(c.materia+' '+c.grado+'°')), url:c.url, destino:'modulos' }; });
+  var h='<div class="note">Tienes '+mine.length+' paquete(s) de contenido para descargar.</div>';
+  h+=mine.map(function(c){ return '<div class="card"><div class="row"><div class="ico">🔒</div><div class="gro"><b>'+catLabel(c)+'</b><small>'+esc(c.pkg)+'</small></div></div></div>'; }).join('');
+  h+='<button class="btn" onclick="updDescargar()">⬇️ Descargar e instalar mis paquetes</button>';
+  if(el) el.innerHTML=h;
+};
 var _updPacks=null, _updIdx=0, _updOk=0;
 function updBuscar(){ var el=document.getElementById('upd_msg'); if(el) el.innerHTML='<div class="note">⏳ Buscando… (necesita internet)</div>'; if(NB.updCheck) NB.updCheck(); else if(el) el.innerHTML='<div class="note">Esta versión no permite actualizar.</div>'; }
 function updDescargar(){ if(!_updPacks||!_updPacks.length) return; _updIdx=0; _updOk=0; _updStart(); }
@@ -132,16 +203,14 @@ window.egidaUpd=function(kind,payload){
     _updIdx++; _updStart();
   }
 };
+function fthumb(k,label,styleBg,cur,inner){ return '<div style="display:inline-block;margin:5px;text-align:center;vertical-align:top"><div class="fthumb'+(cur===k?' sel':'')+'" style="'+styleBg+'" onclick="setFondo(\''+k+'\')">'+(inner||'')+'</div><small class="muted" style="display:block;max-width:72px">'+esc(label)+'</small></div>'; }
 function vFondo(){
   var cur=S.fondo||'';
-  var body='<div class="note">🖼️ Un fondo suave para la app. Se ve tenue para no cansar la vista ni la batería. Puedes apagarlo.</div>';
-  body+='<div class="card" style="text-align:center">';
-  body+=FONDOS.map(function(f){
-    if(!f[0]) return '<div style="display:inline-block;margin:4px;text-align:center"><div class="fthumb'+(cur===''?' sel':'')+'" style="background:var(--accent);display:flex;align-items:center;justify-content:center" onclick="setFondo(\'\')">🚫</div><small class="muted">Ninguno</small></div>';
-    return '<div style="display:inline-block;margin:4px;text-align:center"><div class="fthumb'+(cur===f[0]?' sel':'')+'" style="background-image:url(\'fondos/fondo-'+f[0]+'.jpg\')" onclick="setFondo(\''+f[0]+'\')"></div><small class="muted">'+esc(f[1])+'</small></div>';
-  }).join('');
-  body+='</div>';
-  return shell('Fondo','Apariencia', body, true);
+  var body='<div class="note">🎨 Elige el fondo o color de la app. Se ve <b>tenue</b> para no cansar la vista ni la batería. Puedes apagarlo cuando quieras.</div>';
+  body+='<div class="card"><h3 style="margin:0 0 8px">Sin fondo</h3><div style="text-align:center">'+fthumb('','Ninguno','background:var(--accent);display:flex;align-items:center;justify-content:center',cur,'🚫')+'</div></div>';
+  body+='<div class="card"><h3 style="margin:0 0 8px">🎨 Colores</h3><div style="text-align:center">'+FONDOS_COL.map(function(f){ return fthumb(f[0],f[1],'background-image:'+f[2],cur,''); }).join('')+'</div></div>';
+  body+='<div class="card"><h3 style="margin:0 0 8px">🖼️ Imágenes</h3><div style="text-align:center">'+FONDOS.map(function(f){ return fthumb(f[0],f[1],'background-image:url(\'fondos/fondo-'+f[0]+'.jpg\')',cur,''); }).join('')+'</div></div>';
+  return shell('Fondo y colores','Apariencia', body, true);
 }
 
 /* ---------- Encabezado + navegación inferior ---------- */
@@ -153,7 +222,7 @@ function shell(title, sub, body, backable){
   var tabs=[['inicio','🏠','Inicio'],['piar','🧩','PIAR'],['horario','🗓️','Horario'],['mas','⋯','Más']];
   var active = cur().v;
   var nav='<div class="nav">'+tabs.map(function(t){
-    var on = (t[0]===active)||(t[0]==='piar'&&active.indexOf('piar')===0)||(t[0]==='mas'&&['mas','planeadores','planNew','planDet','evidencias','evFolder','acudientes','acuNew','acuSend','acuReg','biblioteca','libGroup','notas','modulos','modDet','progreso','calendario','calNew','docs','clases','grupoNew','grupo','gnotas','gasist','stats','demo','admin','tour','pres','fondo','backup','actualizar','reuniones','reuNew','reuDet','proyectos','proyNew','proyDet','licencia','acerca','guia','pend','observador','obsNew','efem'].indexOf(active)>=0);
+    var on = (t[0]===active)||(t[0]==='piar'&&active.indexOf('piar')===0)||(t[0]==='mas'&&['mas','planeadores','planNew','planDet','evidencias','evFolder','acudientes','acuNew','acuSend','acuReg','biblioteca','libGroup','notas','modulos','modDet','progreso','calendario','calNew','docs','clases','grupoNew','grupo','gnotas','gasist','stats','demo','admin','tour','pres','fondo','backup','actualizar','reuniones','reuNew','reuDet','proyectos','proyNew','proyDet','licencia','acerca','guia','pend','observador','obsNew','efem','carpeta'].indexOf(active)>=0);
     return '<button class="'+(on?'on':'')+'" onclick="resetTo(\''+t[0]+'\')"><span class="ni">'+t[1]+'</span>'+t[2]+'</button>';
   }).join('')+'</div>';
   return top+'<div class="wrap">'+body+'</div>'+nav;
@@ -167,10 +236,9 @@ function vInicio(){
   body+=backupBanner();
   var nom=S.perfilNombre||'', h=hoy.getHours(), sal=h<12?'Buenos días':(h<19?'Buenas tardes':'Buenas noches');
   body+='<div class="card"><div class="row"><div class="ico">👋</div><div class="gro"><b>'+sal+(nom?', '+esc(nom):'')+'</b><small>'+(S.colegio?esc(S.colegio)+' · ':'')+dia+' '+hoy.getDate()+'/'+(hoy.getMonth()+1)+'/'+hoy.getFullYear()+'</small></div></div></div>';
-  if(isTech()){
-    var acc=[['clases','📋','Mis clases'],['stats','📊','Estadística'],['demo','🎬','Demo'],['tour','🎓','Guía'],['admin','🔑','Administración'],['modulos','📦','Contenido']];
-    body+='<div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px"><h2 style="margin:0">Técnico</h2><button class="btn line" style="width:auto;padding:6px 12px;margin:0;font-size:.85rem" onclick="toggleVista()">'+(S.vista==='lista'?'▦ Cuadrícula':'☰ Lista')+'</button></div>'+accesosHtml(acc);
-  }
+  var acs=accesosActivos().map(function(k){ var f=FUNC_REG[k]||['•',k]; return [k, f[0], f[1], '', 'go']; });
+  body+='<div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px"><h2 style="margin:0">Accesos rápidos</h2><div style="display:flex;gap:6px"><button class="btn line" style="width:auto;padding:6px 10px;margin:0;font-size:.82rem" onclick="go(\'accedit\')">✏️ Editar</button><button class="btn line" style="width:auto;padding:6px 10px;margin:0;font-size:.82rem" onclick="toggleVista()">'+(S.vista==='lista'?'▦':'☰')+'</button></div></div>';
+  body+=acs.length?accesosHtml(acs):'<div class="card empty"><div class="big">⭐</div>Sin accesos rápidos. Toca "Editar" para elegir tus funciones.</div>';
   body+='<h2>Mi día</h2>';
   if(clases.length){ body+=clases.map(function(c){
     return '<div class="card"><div class="row"><div class="ico">⏰</div><div class="gro"><b>'+esc(c.materia)+'</b><small>'+esc(c.hora||'')+(c.grado?' · '+esc(c.grado):'')+'</small></div></div></div>';
@@ -183,12 +251,6 @@ function vInicio(){
   var prox=(S.calendario||[]).filter(function(e){return (e.fecha||'')>=hoyi;}).sort(function(a,b){return (a.fecha||'').localeCompare(b.fecha||'');}).slice(0,3);
   if(prox.length){ body+='<h2 style="margin-top:18px">Próximas fechas</h2>';
     body+=prox.map(function(e){ return '<div class="card tap" onclick="resetTo(\'calendario\')"><div class="row"><div class="ico">'+calIco(e.tipo)+'</div><div class="gro"><b>'+esc(e.titulo||e.tipo)+'</b><small>'+fmtFecha(e.fecha)+' · '+diasA(e.fecha)+'</small></div><span class="chev">›</span></div></div>'; }).join(''); }
-  body+='<h2 style="margin-top:18px">Accesos</h2>';
-  body+='<div class="card tap" onclick="go(\'guiaProf\')"><div class="row"><div class="ico">📘</div><div class="gro"><b>Guía del profesor</b><small>Cómo enseñar mejor cada materia, por nivel</small></div><span class="chev">›</span></div></div>';
-  body+='<div class="card tap" onclick="go(\'didacticas\')"><div class="row"><div class="ico">📒</div><div class="gro"><b>Actividades didácticas y juegos</b><small>Para enseñar y repasar · todos los grados · sin materiales</small></div><span class="chev">›</span></div></div>';
-  body+='<div class="card tap" onclick="go(\'actividades\')"><div class="row"><div class="ico">🎲</div><div class="gro"><b>Actividades lúdicas</b><small>Juegos y dinámicas listos: energizar, calmar, integrar, repasar</small></div><span class="chev">›</span></div></div>';
-  body+='<div class="card tap" onclick="resetTo(\'piar\')"><div class="row"><div class="ico">🧩</div><div class="gro"><b>Asistente PIAR</b><small>Inclusión, por condición, DUA, rutas y actividades</small></div><span class="chev">›</span></div></div>';
-  body+='<div class="card tap" onclick="resetTo(\'mas\')"><div class="row"><div class="ico">📓</div><div class="gro"><b>Planeadores</b><small>Organiza tus clases y marca lo que diste</small></div><span class="chev">›</span></div></div>';
   return shell('Égida','El amparo del maestro', body, false);
 }
 
@@ -281,56 +343,45 @@ function addHorario(){
 function delHorario(i){ if(confirm('¿Quitar esta clase?')){ S.horario.splice(i,1); save(); render(); } }
 
 /* ----- Más / Planeadores ----- */
+function masTiles(keys){
+  return '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0 4px">'+keys.map(function(k){ var f=FUNC_REG[k]||['•',k]; return '<div class="card tap" style="text-align:center;padding:16px 6px;margin:0" onclick="go(\''+k+'\')"><div class="ico" style="margin:0 auto 6px">'+f[0]+'</div><b style="font-size:.84rem;line-height:1.15">'+esc(f[1])+'</b></div>'; }).join('')+'</div>';
+}
 function vMas(){
   var body='';
-  if(isTech()){
-    body+='<div class="note">🔧 Edición <b>Técnico</b></div>';
-    body+='<div class="card tap" onclick="go(\'clases\')"><div class="row"><div class="ico">📋</div><div class="gro"><b>Mis clases</b><small>Grupos, estudiantes, notas y asistencia</small></div><span class="chev">›</span></div></div>';
-    body+='<div class="card tap" onclick="go(\'stats\')"><div class="row"><div class="ico">📊</div><div class="gro"><b>Estadística</b><small>Promedios y asistencia por grupo</small></div><span class="chev">›</span></div></div>';
-    body+='<div class="card tap" onclick="go(\'demo\')"><div class="row"><div class="ico">🎬</div><div class="gro"><b>Modo demo</b><small>Datos de ejemplo para mostrar la app</small></div><span class="chev">›</span></div></div>';
-    body+='<div class="card tap" onclick="go(\'admin\')"><div class="row"><div class="ico">🔑</div><div class="gro"><b>Administración</b><small>Generar licencias y registro de clientes</small></div><span class="chev">›</span></div></div>';
-    body+='<div class="card tap" onclick="go(\'pres\')"><div class="row"><div class="ico">🎥</div><div class="gro"><b>Modo presentación</b><small>Mostrar solo un nivel/grado/materia al cliente</small></div><span class="chev">›</span></div></div>';
-  }
-  body+='<div class="card tap" onclick="go(\'pend\')"><div class="row"><div class="ico">✅</div><div class="gro"><b>Pendientes</b><small>Tus tareas, con recordatorio opcional</small></div><span class="chev">›</span></div></div>';
-  body+='<div class="card tap" onclick="go(\'planeadores\')"><div class="row"><div class="ico">📓</div><div class="gro"><b>Planeadores</b><small>Tus clases y qué temas ya diste</small></div><span class="chev">›</span></div></div>';
-  body+='<div class="card tap" onclick="go(\'evidencias\')"><div class="row"><div class="ico">📸</div><div class="gro"><b>Evidencias</b><small>Fotos por carpeta para tu evaluación</small></div><span class="chev">›</span></div></div>';
-  body+='<div class="card tap" onclick="go(\'notas\')"><div class="row"><div class="ico">📊</div><div class="gro"><b>Mis planillas</b><small>Notas, asistencia… tu Excel sin buscar carpetas</small></div><span class="chev">›</span></div></div>';
-  body+='<div class="card tap" onclick="go(\'calendario\')"><div class="row"><div class="ico">🗓️</div><div class="gro"><b>Calendario escolar</b><small>Períodos, festivos, entregas y reuniones</small></div><span class="chev">›</span></div></div>';
-  body+='<div class="card tap" onclick="go(\'efem\')"><div class="row"><div class="ico">📅</div><div class="gro"><b>Efemérides escolares</b><small>Fechas conmemorativas de Colombia</small></div><span class="chev">›</span></div></div>';
-  body+='<div class="card tap" onclick="go(\'reuniones\')"><div class="row"><div class="ico">👥</div><div class="gro"><b>Reuniones</b><small>Agenda, acta y acuerdos de cada reunión</small></div><span class="chev">›</span></div></div>';
-  body+='<div class="card tap" onclick="go(\'acudientes\')"><div class="row"><div class="ico">👨‍👩‍👧</div><div class="gro"><b>Acudientes</b><small>Escríbeles por WhatsApp sin dar tu número</small></div><span class="chev">›</span></div></div>';
-  body+='<div class="card tap" onclick="go(\'observador\')"><div class="row"><div class="ico">📝</div><div class="gro"><b>Observador del estudiante</b><small>Anecdotario reservado, exportable a PDF</small></div><span class="chev">›</span></div></div>';
-  body+='<div class="card tap" onclick="go(\'docs\')"><div class="row"><div class="ico">📁</div><div class="gro"><b>Documentos institucionales</b><small>PEI, manual, SIEE, formatos — siempre a la mano</small></div><span class="chev">›</span></div></div>';
-  body+='<div class="card tap" onclick="go(\'proyectos\')"><div class="row"><div class="ico">📂</div><div class="gro"><b>Proyectos</b><small>De aula y transversales: objetivos y avance</small></div><span class="chev">›</span></div></div>';
-  body+='<div class="card tap" onclick="go(\'biblioteca\')"><div class="row"><div class="ico">📚</div><div class="gro"><b>Biblioteca MEN</b><small>DBA, mallas, lineamientos y estándares</small></div><span class="chev">›</span></div></div>';
-  body+='<div class="card tap" onclick="go(\'modulos\')"><div class="row"><div class="ico">📦</div><div class="gro"><b>Módulos</b><small>Planeadores listos por materia y grado</small></div><span class="chev">›</span></div></div>';
-  body+='<div class="card tap" onclick="go(\'licencia\')"><div class="row"><div class="ico">🔑</div><div class="gro"><b>Licencia</b><small>Activa los grados que compraste</small></div><span class="chev">›</span></div></div>';
-  body+='<div class="card tap" onclick="go(\'actualizar\')"><div class="row"><div class="ico">🔄</div><div class="gro"><b>Buscar actualizaciones</b><small>Contenido del MEN, módulos y PIAR</small></div><span class="chev">›</span></div></div>';
-  body+='<div class="card tap" onclick="go(\'backup\')"><div class="row"><div class="ico">💾</div><div class="gro"><b>Copia de seguridad</b><small>Respaldo cifrado en Google Drive</small></div><span class="chev">›</span></div></div>';
-  body+='<div class="card tap" onclick="go(\'fondo\')"><div class="row"><div class="ico">🖼️</div><div class="gro"><b>Fondo</b><small>Un fondo suave para la app (o apágalo)</small></div><span class="chev">›</span></div></div>';
-  body+='<div class="card tap" onclick="go(\'tour\')"><div class="row"><div class="ico">🎓</div><div class="gro"><b>Guía de la app</b><small>Un recorrido paso a paso por Égida</small></div><span class="chev">›</span></div></div>';
-  body+='<div class="card"><div class="row"><div class="ico">🔳</div><div class="gro"><b>Vista</b><small>Accesos en lista o cuadrícula</small></div><button class="btn line" style="width:auto;padding:8px 14px;margin:0" onclick="toggleVista()">'+(S.vista==='lista'?'Cuadrícula':'Lista')+'</button></div></div>';
-  body+='<div class="card tap" onclick="go(\'acerca\')"><div class="row"><div class="ico">ℹ️</div><div class="gro"><b>Acerca de</b><small>Qué es Égida y quién la hace (DREAMHELL)</small></div><span class="chev">›</span></div></div>';
-  return shell('Más','', body, false);
+  if(isTech()) body+='<h2 style="margin:4px 0 0">🔧 Técnico</h2>'+masTiles(['admin','demo','pres','clases','stats']);
+  body+='<h2 style="margin:14px 0 0">📚 Mi clase</h2>'+masTiles(['horario','planeadores','notas','evidencias','observador','pend']);
+  body+='<h2 style="margin:14px 0 0">🏫 Institucional</h2>'+masTiles(['docs','calendario','efem','reuniones','acudientes','proyectos']);
+  body+='<h2 style="margin:14px 0 0">📦 Contenido</h2>'+masTiles(['modulos','carpeta','biblioteca','piar','guiaProf','didacticas','actividades','licencia']);
+  body+='<div class="card tap" style="margin-top:16px" onclick="go(\'config\')"><div class="row"><div class="ico">⚙️</div><div class="gro"><b>Configuración</b><small>Accesos rápidos, fondo y colores, copia, actualizaciones, guía</small></div><span class="chev">›</span></div></div>';
+  return shell('Más','Herramientas por categoría', body, false);
 }
 function vAcercaDe(){
   var body='';
   body+='<div class="card center"><img src="logo.png" alt="Égida" style="width:84px;height:84px;border-radius:20px"><b style="font-size:20px;display:block;margin-top:8px">Égida</b><div class="muted">El amparo del maestro · Versión 1.0</div><small class="muted">Trabaja sin conexión · se actualiza con internet</small></div>';
-  body+='<button class="btn line" onclick="go(\'bienvenida\')">✏️ Editar mis datos (nombre, colegio)</button>';
-  body+='<div class="doc">';
-  body+='<h3>¿Qué es?</h3>';
-  body+='<p>Reúne en un solo lugar lo que un profesor usa cada día: horario, planeadores, evidencias, mensajes a acudientes, documentos del MEN y un <b>Asistente PIAR</b> para la inclusión. En tu día a día funciona sin conexión; solo necesita internet para actualizarse.</p>';
-  body+='<h3>¿Por qué nace?</h3>';
-  body+='<p>Égida nace del respeto por la labor docente. Enseñar bien exige tiempo, y gran parte de ese tiempo se va en organizar, documentar y buscar recursos. Égida reúne todo eso en una sola herramienta clara y ordenada, pensada desde la realidad del aula colombiana, para que el profesor dedique su energía a lo que de verdad transforma: acompañar a sus estudiantes.</p>';
-  body+='<h3>Privacidad</h3>';
-  body+='<p>Tus datos y los de tus estudiantes <b>viven solo en tu teléfono</b>. Nada se sube sin tu permiso; las copias de seguridad las haces tú.</p>';
-  body+='<h3>Hecha por DREAMHELL Software</h3>';
-  body+='<p>DREAMHELL Software es una empresa de software que responde a distintas necesidades: <b>ciberseguridad</b>, <b>mantenimiento de computadores</b>, <b>software para psicólogos</b> y <b>software financiero</b>, entre otras.</p>';
-  body+='<p class="muted">© DREAMHELL Software · Égida 1.0</p>';
-  body+='</div>';
+  body+='<button class="btn line" onclick="go(\'bienvenida\')">✏️ Editar mis datos</button>';
+  body+='<div class="card"><h3 style="margin:0 0 6px">📱 ¿Qué es?</h3><p class="muted" style="margin:0">Reúne en un solo lugar lo que un profesor usa cada día: horario, planeadores, evidencias, mensajes a acudientes, documentos del MEN y un <b>Asistente PIAR</b> para la inclusión. Funciona sin conexión; solo necesita internet para actualizarse.</p></div>';
+  body+='<div class="card"><h3 style="margin:0 0 6px">💜 ¿Por qué nace?</h3><p class="muted" style="margin:0">Égida nace del respeto por la labor docente. Enseñar bien exige tiempo, y gran parte de ese tiempo se va en organizar, documentar y buscar recursos. Égida reúne todo eso en una herramienta clara y ordenada, pensada desde la realidad del aula colombiana, para que el profesor dedique su energía a lo que de verdad transforma: acompañar a sus estudiantes.</p></div>';
+  body+='<div class="card"><h3 style="margin:0 0 6px">🔒 Privacidad</h3><p class="muted" style="margin:0">Tus datos y los de tus estudiantes <b>viven solo en tu teléfono</b>. Nada se sube sin tu permiso; las copias de seguridad las haces tú.</p></div>';
+  body+='<div class="card"><h3 style="margin:0 0 6px">🏢 Hecha por DREAMHELL Software</h3><p class="muted" style="margin:0 0 8px">Empresa de software que responde a distintas necesidades: <b>ciberseguridad</b>, <b>mantenimiento de computadores</b>, <b>software para psicólogos</b> y <b>software financiero</b>, entre otras.</p><p class="muted" style="margin:0"><b>Desarrollado por A. N.</b></p></div>';
+  body+='<p class="muted" style="text-align:center">© DREAMHELL Software · Égida 1.0</p>';
   return shell('Acerca de','', body, true);
 }
 function toggleTheme(){ S.tema = S.tema==='noche'?'dia':'noche'; save(); applyTheme(); render(); }
+
+function vCarpeta(){
+  var body='<div class="note">📁 Égida guarda y busca tus archivos en una carpeta llamada <b>Égida</b> en la memoria del teléfono, con subcarpetas para cada cosa. Conecta el teléfono al computador, deja cada archivo en su subcarpeta y la app lo carga desde ahí.</div>';
+  body+='<div class="card"><b>Subcarpetas</b>'+
+    '<div class="note" style="margin-top:6px">• <b>Modulos</b>: paquetes de clase (.zip/.egz)<br>• <b>Documentos</b>: documentos del colegio y del MEN<br>• <b>Notas</b>: tus planillas de Excel/CSV<br>• <b>Evidencias</b>: fotos por grupo<br>• <b>Copias</b>: respaldos (.ebk)</div></div>';
+  body+='<button class="btn" onclick="carpetaCrear()">📁 Crear / revisar mis carpetas</button>';
+  body+='<div id="carp_msg" style="margin-top:12px"></div>';
+  return shell('Mi carpeta Égida','Dónde van tus archivos', body, true);
+}
+function carpetaCrear(){
+  var el=document.getElementById('carp_msg');
+  var r={}; try{ r=JSON.parse(NB.egSetup?NB.egSetup():'{}'); }catch(e){}
+  if(r.ok){ el.innerHTML='<div class="note">✅ Listo. Tus carpetas están en:<br><span class="mono">'+esc(r.path||'EGIDA')+'</span><br>Conecta el teléfono al computador y deja ahí tus archivos.</div>'; }
+  else { el.innerHTML='<div class="note" style="color:var(--danger)">No se pudo crear la carpeta. Dale a Égida el permiso de archivos del teléfono e inténtalo de nuevo.</div>'; }
+}
 
 function vPlaneadores(){
   var body='';
@@ -898,19 +949,44 @@ function vLicencia(){
 function licPedir(id){ try{ NB.share && NB.share('Hola, quiero una licencia de Égida. El código de mi teléfono es: '+id); }catch(e){} }
 function licActivate(){ var t=(document.getElementById('lic_in')||{}).value||''; var r={}; try{ r=JSON.parse(NB.activate(t)); }catch(e){} alert(r.msg||'No se pudo activar.'); if(r.ok) render(); }
 function licGenForm(){
-  var pl=[['TRIAL_30D','Prueba 30 días'],['YEAR_1','1 año'],['PERPETUA','Permanente']];
-  var g=GRADOS_LIST.map(function(x){ return '<label class="chk"><input type="checkbox" value="'+x[0]+'"> '+esc(x[1])+'</label>'; }).join('');
+  var pf=window._prefill||{};
+  var pl=[['TRIAL_7D','Prueba 7 días'],['MONTH_1','1 mes'],['MONTH_6','6 meses'],['YEAR_1','1 año'],['PERPETUA','Permanente (solo tú)']];
+  var selG=(pf.grados||'').split(',');
+  var g=GRADOS_LIST.map(function(x){ return '<label class="chk"><input type="checkbox" value="'+x[0]+'"'+(selG.indexOf(x[0])>=0?' checked':'')+'> '+esc(x[1])+'</label>'; }).join('');
   var po=pl.map(function(x){ return '<option value="'+x[0]+'">'+x[1]+'</option>'; }).join('');
-  var pq=PAQUETES.map(function(x){ return '<option value="'+x[0]+'">'+esc(x[1])+'</option>'; }).join('');
-  return '<div class="card"><b>Generar licencia</b>'+
-    '<label>Código del teléfono del cliente</label><input id="g_id" placeholder="32 caracteres">'+
+  var pq=PAQUETES.map(function(x){ return '<option value="'+x[0]+'"'+(pf.paqKey===x[0]?' selected':'')+'>'+esc(x[1])+'</option>'; }).join('');
+  var cols=[]; (S.clientes||[]).forEach(function(c){ if(c.col && cols.indexOf(c.col)<0) cols.push(c.col); });
+  var dl=cols.map(function(c){ return '<option value="'+esc(c)+'">'; }).join('');
+  var titulo=pf.id?'Renovar / actualizar licencia':'Generar licencia';
+  return '<div class="card"><b>'+titulo+'</b>'+
+    (pf.id?'<div class="note">🔁 Es el <b>mismo usuario</b> (se mantiene su código). Elige el <b>nuevo plan</b> y toca Generar: se renueva sin cambiarle la licencia.</div>':'')+
+    '<label>Código del teléfono del cliente</label><input id="g_id" placeholder="32 caracteres" value="'+esc(pf.id||'')+'">'+
+    '<label>Nombre del cliente</label><input id="g_nombre" placeholder="Nombre y apellido" value="'+esc(pf.nombre||'')+'">'+
+    '<label>Teléfono / WhatsApp (opcional)</label><input id="g_tel" placeholder="Ej: 300 123 4567" value="'+esc(pf.tel||'')+'">'+
     '<label>Paquete que compró el cliente</label><select id="g_paq" onchange="paqChange()">'+pq+'</select>'+
-    '<div id="g_grados_wrap" style="display:none"><label>Grados</label><div id="g_grados" class="chks">'+g+'</div></div>'+
+    '<div id="g_grados_wrap" style="display:'+(pf.paqKey==='CUSTOM'?'block':'none')+'"><label>Grados</label><div id="g_grados" class="chks">'+g+'</div></div>'+
+    '<label>Contenido cifrado que compró (paquetes)</label>'+paqPickHtml()+
     '<label>Plan</label><select id="g_plan">'+po+'</select>'+
-    '<label>Colegio (opcional, para institucional)</label><input id="g_col" placeholder="Nombre del colegio">'+
+    '<label>Colegio / grupo (opcional)</label><input id="g_col" list="g_cols" placeholder="Nombre del colegio o grupo" value="'+esc(pf.col||'')+'"><datalist id="g_cols">'+dl+'</datalist>'+
     '<button class="btn" onclick="licGenerate()">Generar</button><div id="g_out"></div></div>';
 }
 function paqChange(){ var v=(document.getElementById('g_paq')||{}).value||''; var w=document.getElementById('g_grados_wrap'); if(w) w.style.display=(v==='CUSTOM'?'block':'none'); }
+var _cat=null;
+function catPaquetes(){ if(_cat===null){ try{ _cat=JSON.parse(NB.asset('paquetes_catalogo.json')||'[]'); }catch(e){ _cat=[]; } } return _cat; }
+function pkgLabel(c){ return c.materia==='*' ? ('Primaria '+c.grado+'° (grado completo)') : (esc(c.materia)+' '+c.grado+'°'); }
+function paqPickHtml(){
+  var cs=catPaquetes();
+  if(!cs.length) return '<div class="note">No hay catálogo de paquetes (falta paquetes_catalogo.json en el Técnico).</div>';
+  var prim=cs.filter(function(c){return c.nivel==='primaria';});
+  var bach=cs.filter(function(c){return c.nivel!=='primaria';});
+  var selP=((window._prefill||{}).paquetesContenido)||[];
+  function row(c){ return '<label class="chk"><input type="checkbox" value="'+esc(c.pkg)+'"'+(selP.indexOf(c.pkg)>=0?' checked':'')+'> '+pkgLabel(c)+'</label>'; }
+  var h='<div id="g_pkgs" class="chks" style="max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px">';
+  if(prim.length) h+='<div class="note" style="margin:2px 0"><b>Primaria</b></div>'+prim.map(row).join('');
+  if(bach.length) h+='<div class="note" style="margin:6px 0 2px"><b>Bachillerato</b></div>'+bach.map(row).join('');
+  h+='</div>';
+  return h;
+}
 function licGenerate(){
   var id=(document.getElementById('g_id').value||'').trim();
   var plan=document.getElementById('g_plan').value;
@@ -922,15 +998,28 @@ function licGenerate(){
     : (paqDef?paqDef[2]:'');
   if(!grades){ out.innerHTML='<div class="note" style="color:var(--danger)">Elige un paquete (o marca los grados en Personalizado).</div>'; return; }
   var col=(document.getElementById('g_col').value||'').trim();
+  var nombre=((document.getElementById('g_nombre')||{}).value||'').trim();
+  var tel=((document.getElementById('g_tel')||{}).value||'').trim();
   var r={}; try{ r=JSON.parse(NB.issue(id,plan,grades,col)); }catch(e){}
   if(r.error){ out.innerHTML='<div class="note" style="color:var(--danger)">'+esc(r.error)+'</div>'; return; }
   window._tok=r.token;
+  // Entitlement de paquetes cifrados que compró (opcional)
+  var pkgs=[].slice.call(document.querySelectorAll('#g_pkgs input:checked')).map(function(c){return c.value;});
+  window._ent=''; var entMsg='';
+  if(pkgs.length){ var e={}; try{ e=JSON.parse(NB.issueEnt(id, JSON.stringify(pkgs))); }catch(_){}
+    if(e.token){ window._ent=e.token; entMsg='<div class="note">🔒 '+pkgs.length+' paquete(s) de contenido autorizados</div>'; }
+    else entMsg='<div class="note" style="color:var(--danger)">Paquetes: '+esc(e.error||'no se pudo generar el entitlement')+'</div>'; }
   if(!S.clientes) S.clientes=[];
-  S.clientes.unshift({ id:id, plan:r.plan||plan, grados:r.grados||grades, paqKey:paqKey, paquete:(paqDef?paqDef[1]:''), col:col, until:r.until||'', token:r.token, fecha:hoyISO() }); save();
-  out.innerHTML='<div class="note">✅ '+esc(paqDef&&paqKey!=='CUSTOM'?paqDef[1]:(r.grados||grades))+' · '+esc(r.plan||'')+' · hasta '+esc(r.until||'')+'</div>'+
-    '<div class="pill mono">'+esc(r.token)+'</div><button class="btn" onclick="licShareTok()">Enviar licencia al cliente</button>';
+  var reg={ id:id, nombre:nombre, tel:tel, plan:r.plan||plan, grados:r.grados||grades, paqKey:paqKey, paquete:(paqDef?paqDef[1]:''), paquetesContenido:pkgs, col:col, until:r.until||'', token:r.token, ent:window._ent, fecha:hoyISO() };
+  var ex=(S.clientes||[]).map(function(c){return c.id;}).indexOf(id);
+  var renov=ex>=0;
+  if(renov) S.clientes[ex]=reg; else S.clientes.unshift(reg);
+  window._prefill=null; save();
+  out.innerHTML='<div class="note">'+(renov?'🔁 Renovado':'✅')+' '+esc(paqDef&&paqKey!=='CUSTOM'?paqDef[1]:(r.grados||grades))+' · '+esc(r.plan||'')+' · hasta '+esc(r.until||'')+'</div>'+entMsg+
+    '<div class="pill mono">'+esc(r.token)+'</div>'+(window._ent?'<div class="pill mono">'+esc(window._ent)+'</div>':'')+
+    '<button class="btn" onclick="licShareTok()">Enviar al cliente</button>';
 }
-function licShareTok(){ try{ NB.share && NB.share('Tu licencia de Égida (pégala en Más › Licencia › Activar):\n'+(window._tok||'')); }catch(e){} }
+function licShareTok(){ var t='Tu licencia de Égida (pégala en Más › Licencia › Activar):\n'+(window._tok||''); if(window._ent) t+='\n\n'+window._ent; try{ NB.share && NB.share(t); }catch(e){} }
 
 /* ---------- Render ---------- */
 /* ===================== TÉCNICO: clases, notas, asistencia, estadística, demo ===================== */
@@ -1002,14 +1091,18 @@ function setAFecha(v){ window._afecha=v; render(); }
 function setAsist(gid,eid,code){ var k=gKey(gid,window._afecha||hoyISO()); if(!S.asist[k])S.asist[k]={}; S.asist[k][eid]=code; save(); render(); }
 
 function barPct(pct,col){ pct=pct||0; return '<div style="background:rgba(128,128,128,.25);border-radius:8px;height:9px;overflow:hidden;margin:5px 0"><div style="height:100%;width:'+pct+'%;background:'+(col||'#36b37e')+'"></div></div>'; }
+function dlCard(){ return '<div class="card"><b>Descargas de la app</b><div id="dlstats" class="note" style="margin-top:6px">Toca «Ver descargas» (necesita internet).</div><button class="btn line" onclick="dlFetch()">📈 Ver descargas</button></div>'; }
+function dlFetch(){ var el=document.getElementById('dlstats'); if(el) el.innerHTML='⏳ Consultando…'; if(NB.stats) NB.stats(); else if(el) el.innerHTML='Esta versión no lo permite.'; }
+window.egidaStats=function(json){ var el=document.getElementById('dlstats'); if(!el) return; var d=null; try{ d=JSON.parse(json); }catch(e){} if(!d){ el.innerHTML='⚠️ No se pudo consultar. Revisa tu internet.'; return; } el.innerHTML='<b style="font-size:1.3rem">'+(d.total||0)+'</b> descargas en total<br>🤖 Android: '+(d.android||0)+' &nbsp; 🍎 iOS: '+(d.ios||0); };
 function vStats(){
   var gs=S.grupos||[];
-  if(!gs.length) return shell('Estadística','', '<div class="card empty"><div class="big">📊</div>Aún no hay datos. Crea un grupo o carga el <b>Modo demo</b>.</div>', true);
+  var head=isTech()?dlCard():'';
+  if(!gs.length) return shell('Estadística','', head+'<div class="card empty"><div class="big">📊</div>Aún no hay datos de clases. Crea un grupo o carga el <b>Modo demo</b>.</div>', true);
   var totEst=0,proms=[],asis=[];
   gs.forEach(function(g){ totEst+=(g.estudiantes||[]).length; var p=promGrupo(g); if(p!=null)proms.push(p); var a=asistPct(g.id); if(a!=null)asis.push(a); });
   var promG=proms.length? proms.reduce(function(a,b){return a+b;},0)/proms.length : null;
   var asisG=asis.length? Math.round(asis.reduce(function(a,b){return a+b;},0)/asis.length) : null;
-  var body='<div class="card"><b>Resumen general</b><small class="muted"> · '+gs.length+' grupos · '+totEst+' estudiantes</small>'+
+  var body=head+'<div class="card"><b>Resumen general</b><small class="muted"> · '+gs.length+' grupos · '+totEst+' estudiantes</small>'+
     '<p style="margin:8px 0 0">Promedio general: <b>'+nota1(promG)+'</b></p>'+barPct(promG?promG*20:0,'#4c6ef5')+
     '<p style="margin:8px 0 0">Asistencia: <b>'+(asisG==null?'—':asisG+'%')+'</b></p>'+barPct(asisG,'#36b37e')+'</div>';
   body+='<h3>Por grupo</h3>';
@@ -1036,8 +1129,37 @@ function vDemo(){
   Object.keys(DEMO_SETS).forEach(function(k){ if(k===act) return; var s=DEMO_SETS[k];
     body+='<div class="card tap" onclick="demoRun(\''+k+'\')"><div class="row"><div class="ico">▶️</div><div class="gro"><b>'+esc(s.t)+'</b><small>'+esc(s.d)+'</small></div><span class="chev">›</span></div></div>';
   });
+  body+='<h3 style="margin-top:20px">Demostrar un paquete de contenido</h3>';
+  body+='<div class="note">Carga un paquete para enseñárselo al comprador (así lo vería el profesor) y quítalo para mostrar otro. No se mezcla ni se guarda nada.</div>';
+  body+='<div id="pkgdemo">'+pkgDemoList()+'</div>';
   return shell('Modo demo','Para mostrar la app', body, true);
 }
+function demoCat(){ try{ return JSON.parse(NB.asset('paquetes_catalogo.json')||'[]'); }catch(e){ return []; } }
+function pkgDemoLabel(c){ return c.materia==='*' ? ('Primaria '+c.grado+'° (completo)') : (esc(c.materia)+' '+c.grado+'°'); }
+function pkgDemoList(){
+  var cs=demoCat(); if(!cs.length) return '<div class="note">No hay catálogo de paquetes (falta paquetes_catalogo.json).</div>';
+  return '<select id="pkgdemo_sel">'+cs.map(function(c){ return '<option value="'+esc(c.pkg)+'|'+esc(c.url)+'">'+pkgDemoLabel(c)+'</option>'; }).join('')+'</select>'+
+    '<button class="btn" onclick="pkgDemoShow()">👁️ Mostrar este paquete</button><div id="pkgdemo_out"></div>';
+}
+function pkgDemoShow(){
+  var v=(document.getElementById('pkgdemo_sel')||{}).value||''; if(!v) return;
+  var url=v.split('|')[1]; var base=''; try{ base=(NB.contentBase?NB.contentBase():'')||''; }catch(e){}
+  var out=document.getElementById('pkgdemo_out'); if(out) out.innerHTML='<div class="note">⏳ Bajando y abriendo… (necesita internet)</div>';
+  if(NB.pkgPreview) NB.pkgPreview(base+url); else if(out) out.innerHTML='<div class="note">Esta versión no permite previsualizar.</div>';
+}
+window.egidaPkg=function(json){
+  var out=document.getElementById('pkgdemo_out'); if(!out) return;
+  var d=null; try{ d=JSON.parse(json); }catch(e){}
+  if(!d||!d.modulos){ out.innerHTML='<div class="note" style="color:var(--danger)">No se pudo abrir el paquete. Revisa tu internet e inténtalo de nuevo.</div>'; return; }
+  var h='<div class="card"><div class="row"><div class="ico">🔓</div><div class="gro"><b>'+esc(d.pkg)+'</b><small>'+d.modulos.length+' módulo(s)</small></div></div></div>';
+  h+=d.modulos.map(function(m){
+    var pls=(m.planeadores||[]).map(function(p){ return '<li>'+esc(p.titulo||p.materia||'')+'</li>'; }).join('');
+    return '<div class="card"><b>'+esc(m.titulo||m.id)+'</b> <small class="muted">'+esc(m.materia||'')+' '+esc(m.grado||'')+'</small>'+(pls?'<ul style="margin:6px 0 0;padding-left:18px">'+pls+'</ul>':'')+'</div>';
+  }).join('');
+  h+='<button class="btn line" style="color:var(--danger)" onclick="pkgDemoClear()">🗑️ Quitar</button>';
+  out.innerHTML=h;
+};
+function pkgDemoClear(){ var out=document.getElementById('pkgdemo_out'); if(out) out.innerHTML=''; }
 function demoOverlay(done,total){
   var el=document.getElementById('demoov');
   if(!el){ el=document.createElement('div'); el.id='demoov'; el.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:999;background:rgba(20,16,32,.82);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-size:1.1rem'; document.body.appendChild(el); }
@@ -1104,17 +1226,34 @@ function presBanner(){ if(!presOn()) return ''; return '<div class="note" style=
 
 /* ----- Administración (licencias/clientes) ----- */
 function gradTxt(csv){ if((csv||'').indexOf('INST')>=0) return 'Institucional'; return (csv||'').split(',').map(function(k){ var f=GRADOS_LIST.find(function(x){return x[0]===k;}); return f?f[1]:k; }).join(', '); }
-function planTxt(p){ return p==='TRIAL_30D'?'Prueba 30d':(p==='YEAR_1'?'1 año':(p==='PERPETUA'?'Permanente':p||'')); }
+function planTxt(p){ var m={TRIAL_7D:'Prueba 7d',MONTH_1:'1 mes',MONTH_6:'6 meses',YEAR_1:'1 año',PERPETUA:'Permanente'}; return m[p]||p||''; }
 function vAdmin(){
   var cs=S.clientes||[];
-  var body='<div class="card tap" onclick="go(\'licencia\')"><div class="row"><div class="ico">➕</div><div class="gro"><b>Generar licencia</b><small>Crear una licencia nueva para un cliente</small></div><span class="chev">›</span></div></div>';
+  var body='<div class="card tap" onclick="nuevaLic()"><div class="row"><div class="ico">➕</div><div class="gro"><b>Generar licencia</b><small>Crear una licencia nueva para un cliente</small></div><span class="chev">›</span></div></div>';
   body+='<h3>Clientes ('+cs.length+')</h3>';
-  if(!cs.length) body+='<p class="muted">Aún no hay licencias registradas. Las que generes quedan guardadas aquí.</p>';
-  else body+=cs.map(function(c,i){ return '<div class="card"><div class="row"><div class="ico">🏫</div><div class="gro"><b>'+esc(c.col||'(sin colegio)')+'</b><small>'+esc(c.paquete||gradTxt(c.grados))+' · '+esc(planTxt(c.plan))+(c.until?' · hasta '+esc(c.until):'')+' · '+esc(c.fecha||'')+'</small>'+(c.paquete&&c.paqKey!=='CUSTOM'?'<small class="muted">'+esc(gradTxt(c.grados))+'</small>':'')+'</div></div><div style="margin-top:6px"><button class="btn sec" style="width:auto;padding:8px 12px;margin:0 8px 0 0" onclick="cliTok('+i+')">📋 Copiar</button><button class="btn line" style="width:auto;padding:8px 12px;margin:0 8px 0 0" onclick="cliShare('+i+')">Enviar</button><button class="btn line" style="width:auto;padding:8px 12px;margin:0;color:var(--danger)" onclick="cliDel('+i+')">Quitar</button></div></div>'; }).join('');
+  if(!cs.length){ body+='<p class="muted">Aún no hay licencias registradas. Las que generes quedan guardadas aquí.</p>'; return shell('Administración','Licencias y clientes', body, true); }
+  var groups={}, order=[];
+  cs.forEach(function(c,i){ var k=c.col||'__sin__'; if(!groups[k]){ groups[k]=[]; order.push(k); } groups[k].push(i); });
+  if(!S._adminOpen) S._adminOpen={};
+  var multi=order.length>1 || order[0]!=='__sin__';
+  order.forEach(function(k){
+    var arr=groups[k], titulo=(k==='__sin__')?'Sin grupo':k;
+    var open=multi ? !!S._adminOpen[k] : true;
+    body+='<div class="card" style="padding:10px">';
+    if(multi) body+='<div class="row tap" onclick="admToggle('+JSON.stringify(k).replace(/"/g,'&quot;')+')"><div class="ico">🏫</div><div class="gro"><b>'+esc(titulo)+'</b><small>'+arr.length+' licencia(s)</small></div><span class="chev">'+(open?'▾':'›')+'</span></div>';
+    if(open) body+=arr.map(function(i){ var c=cs[i];
+      return '<div class="card" style="margin-top:8px"><div class="row"><div class="ico">🧑</div><div class="gro"><b>'+esc(c.nombre||'(sin nombre)')+'</b><small>'+esc(c.paquete||gradTxt(c.grados))+' · '+esc(planTxt(c.plan))+(c.until?' · hasta '+esc(c.until):'')+'</small>'+(c.tel?'<small class="muted">📞 '+esc(c.tel)+'</small>':'')+'</div></div>'+
+        '<div style="margin-top:6px"><button class="btn sec" style="width:auto;padding:8px 12px;margin:0 8px 8px 0" onclick="cliTok('+i+')">📋 Copiar</button><button class="btn line" style="width:auto;padding:8px 12px;margin:0 8px 8px 0" onclick="cliShare('+i+')">Enviar</button><button class="btn" style="width:auto;padding:8px 12px;margin:0 8px 8px 0" onclick="cliRenovar('+i+')">🔁 Renovar</button><button class="btn line" style="width:auto;padding:8px 12px;margin:0;color:var(--danger)" onclick="cliDel('+i+')">Quitar</button></div></div>';
+    }).join('');
+    body+='</div>';
+  });
   return shell('Administración','Licencias y clientes', body, true);
 }
+function admToggle(k){ if(!S._adminOpen) S._adminOpen={}; S._adminOpen[k]=!S._adminOpen[k]; save(); render(); }
+function nuevaLic(){ window._prefill=null; go('licencia'); }
+function cliRenovar(i){ var c=(S.clientes||[])[i]; if(!c) return; window._prefill={id:c.id,nombre:c.nombre||'',tel:c.tel||'',col:c.col||'',paqKey:c.paqKey||'',paquetesContenido:c.paquetesContenido||[],grados:c.grados||''}; go('licencia'); }
 function cliTok(i){ var c=(S.clientes||[])[i]; if(c&&NB.copy){ NB.copy(c.token); alert('Licencia copiada.'); } }
-function cliShare(i){ var c=(S.clientes||[])[i]; if(c&&NB.share) NB.share('Licencia ÉGIDA para '+(c.col||'tu equipo')+':\n'+c.token); }
+function cliShare(i){ var c=(S.clientes||[])[i]; if(c&&NB.share) NB.share('Licencia ÉGIDA para '+(c.nombre||c.col||'tu equipo')+':\n'+c.token+(c.ent?'\n\n'+c.ent:'')); }
 function cliDel(i){ if(!confirm('¿Quitar del registro? (no desactiva la licencia ya entregada)')) return; S.clientes.splice(i,1); save(); render(); }
 
 /* ----- Modo guía (recorrido configurable por tipo de profe) ----- */
@@ -1141,22 +1280,23 @@ function setTour(k){ window._tourTipo=k; if(k){ S.perfilTipo=k; save(); } render
 /* ---------- Bienvenida / configuración inicial (primera vez y edición) ---------- */
 function vBienvenida(){
   var editar=!!S.onboarded;
+  var tech=isTech();
   var tipos=[['primaria','👩‍🏫 Primaria'],['bachillerato','👨‍🏫 Bachillerato'],['coordinador','🧑‍💼 Coordinación / Rectoría']];
   var sel=S.perfilTipo||'primaria';
   var b='<div class="top" style="position:relative"><h1>'+(editar?'Mis datos':'¡Bienvenido a Égida!')+'</h1><div class="sub">'+(editar?'Actualiza tu información':'El amparo del maestro')+'</div></div><div class="wrap">';
-  if(!editar) b+='<div class="card center"><img src="logo.png" alt="Égida" style="width:72px;height:72px;border-radius:18px"><p class="muted" style="margin-top:8px">Cuéntanos quién eres para personalizar la app. Esta información se queda <b>solo en tu teléfono</b>.</p></div>';
-  b+='<div class="card"><label>Tu nombre</label><input id="ob_nom" placeholder="Prof. Ana María" value="'+esc(S.perfilNombre||'')+'">'+
-     '<label>Institución educativa</label><input id="ob_col" placeholder="I.E. San José" value="'+esc(S.colegio||'')+'">'+
-     '<label>¿Qué enseñas?</label><select id="ob_tipo">'+tipos.map(function(t){return '<option value="'+t[0]+'"'+(t[0]===sel?' selected':'')+'>'+t[1]+'</option>';}).join('')+'</select>'+
-     '<button class="btn" onclick="saveBienvenida()">'+(editar?'Guardar cambios':'Comenzar a usar Égida')+'</button></div>';
+  if(!editar) b+='<div class="card center"><img src="logo.png" alt="Égida" style="width:72px;height:72px;border-radius:18px"><p class="muted" style="margin-top:8px">'+(tech?'<b>Edición Técnico.</b> Escribe tu nombre si quieres (opcional). Esta edición genera licencias y hace demos; no necesita tu horario ni tu colegio.':'Cuéntanos quién eres para personalizar la app. Esta información se queda <b>solo en tu teléfono</b>.')+'</p></div>';
+  b+='<div class="card"><label>Tu nombre'+(tech?' (opcional)':'')+'</label><input id="ob_nom" placeholder="'+(tech?'Tu nombre':'Prof. Ana María')+'" value="'+esc(S.perfilNombre||'')+'">';
+  if(!tech) b+='<label>Institución educativa</label><input id="ob_col" placeholder="I.E. San José" value="'+esc(S.colegio||'')+'">'+
+     '<label>¿Qué enseñas?</label><select id="ob_tipo">'+tipos.map(function(t){return '<option value="'+t[0]+'"'+(t[0]===sel?' selected':'')+'>'+t[1]+'</option>';}).join('')+'</select>';
+  b+='<button class="btn" onclick="saveBienvenida()">'+(editar?'Guardar cambios':(tech?'Entrar':'Comenzar a usar Égida'))+'</button></div>';
   if(editar) b+='<button class="btn line" onclick="goBack()">Cancelar</button>';
   b+='</div>';
   return b;
 }
 function saveBienvenida(){
-  S.perfilNombre=(document.getElementById('ob_nom').value||'').trim();
-  S.colegio=(document.getElementById('ob_col').value||'').trim();
-  S.perfilTipo=document.getElementById('ob_tipo').value||'primaria';
+  S.perfilNombre=((document.getElementById('ob_nom')||{}).value||'').trim();
+  var colEl=document.getElementById('ob_col'); if(colEl) S.colegio=(colEl.value||'').trim();
+  var tipoEl=document.getElementById('ob_tipo'); if(tipoEl) S.perfilTipo=tipoEl.value||'primaria';
   S.onboarded=true; save(); resetTo('inicio');
 }
 
@@ -1315,8 +1455,29 @@ function efemAdd(i){ var e=EFEM[i]; if(!e||!e.d) return; var y=new Date().getFul
   alert('Agregado al calendario: '+e.t+' ('+fmtFecha(iso)+'). Puedes ponerle recordatorio en el Calendario.');
 }
 
+/* ---------- Aviso automático de versión nueva de la app ---------- */
+function _verArr(s){ return (''+(s||'')).split('.').map(function(n){ return parseInt(n,10)||0; }); }
+function _verMayor(a,b){ a=_verArr(a); b=_verArr(b); var n=Math.max(a.length,b.length); for(var i=0;i<n;i++){ var x=a[i]||0, y=b[i]||0; if(x>y) return true; if(x<y) return false; } return false; }
+window.egidaAppUpd=function(json){
+  var d=null; try{ d=JSON.parse(json); }catch(e){}
+  if(!d||!d.versionName||!d.apk) return;
+  var actual=(NB.appVer&&NB.appVer())||'0';
+  if(!_verMayor(d.versionName, actual)) return;
+  if(S._updOmit===d.versionName) return;           // el usuario ya ocultó esta versión
+  if(document.getElementById('egUpdBar')) return;
+  var bar=document.createElement('div'); bar.id='egUpdBar';
+  bar.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#7a5cf6;color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 -3px 14px rgba(0,0,0,.45);font-size:.97rem';
+  bar.innerHTML='<span style="flex:1">⬆️ Hay una versión nueva de Égida ('+esc(d.versionName)+'). Toca para actualizar.</span>'+
+    '<button id="egUpdGo" style="background:#fff;color:#4a2fb0;border:0;border-radius:10px;padding:9px 16px;font-weight:700">Actualizar</button>'+
+    '<button id="egUpdX" aria-label="Cerrar" style="background:transparent;color:#fff;border:0;font-size:1.3rem;padding:0 6px">✕</button>';
+  document.body.appendChild(bar);
+  document.getElementById('egUpdGo').onclick=function(){ if(NB.openExt) NB.openExt(d.apk); };
+  document.getElementById('egUpdX').onclick=function(){ try{ S._updOmit=d.versionName; save(); }catch(e){} bar.remove(); };
+};
+function appUpdCheck(){ try{ if(NB.appUpd) NB.appUpd(); }catch(e){} }
+
 var VIEWS={ inicio:vInicio, bienvenida:vBienvenida, pend:vPendientes, observador:vObservador, obsNew:vObsNew, efem:vEfem, piar:vPiar, piarCat:vPiarCat, piarDoc:vPiarDoc, horario:vHorario, horarioNew:vHorarioNew, mas:vMas, planeadores:vPlaneadores, planNew:vPlanNew, planDet:vPlanDet, evidencias:vEvidencias, evFolder:vEvFolder, acudientes:vAcudientes, acuNew:vAcuNew, acuSend:vAcuSend, acuReg:vAcuReg, biblioteca:vBiblioteca, libGroup:vLibGroup, notas:vNotas, modulos:vModulos, progreso:vProgreso, calendario:vCalendario, calNew:vCalNew, docs:vDocs, clases:vClases, grupoNew:vGrupoNew, grupo:vGrupo, gnotas:vGNotas, gasist:vGAsist, stats:vStats, demo:vDemo, admin:vAdmin, tour:vTour, pres:vPres, fondo:vFondo, backup:vBackup, actualizar:vActualizar,
-  reuniones:vReuniones, reuNew:vReunionNew, reuDet:vReunion, proyectos:vProyectos, proyNew:vProyectoNew, proyDet:vProyecto, modDet:vModDet, licencia:vLicencia, acerca:vAcercaDe, guia:vGuia, guiaProf:vGuiaProf, actividades:vActividades, didacticas:vDidacticas };
+  reuniones:vReuniones, reuNew:vReunionNew, reuDet:vReunion, proyectos:vProyectos, proyNew:vProyectoNew, proyDet:vProyecto, modDet:vModDet, licencia:vLicencia, acerca:vAcercaDe, guia:vGuia, guiaProf:vGuiaProf, actividades:vActividades, didacticas:vDidacticas, carpeta:vCarpeta, config:vConfig, accedit:vAccedit };
 function render(){
   var v=cur().v, fn=VIEWS[v]||vInicio;
   document.getElementById('app').innerHTML = fn();
@@ -1332,3 +1493,4 @@ try{ var _st=document.createElement('style'); _st.textContent='@keyframes egFade
 if(!S.onboarded){ stack=[{v:'bienvenida'}]; }
 render();
 try{ syncAvisos(); }catch(e){}
+try{ appUpdCheck(); }catch(e){}
