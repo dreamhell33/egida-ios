@@ -4,9 +4,9 @@
  *   y actualiza el caché → al REABRIR la app el profesor ya tiene la última versión, sin pasos manuales.
  * Lo de otro origen (paquetes en raw.githubusercontent) va directo a la red (no se cachea aquí).
  */
-const CACHE = 'egida-v5';
+const CACHE = 'egida-v6';
 const CORE = [
-  './', './index.html', './bridge.js', './app.js', './styles.css', './manifest.webmanifest'
+  './', './index.html', './bridge.js', './app.js', './styles.css', './manifest.webmanifest', './dba.json'
 ];
 
 self.addEventListener('install', (e) => {
