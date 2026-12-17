@@ -357,13 +357,23 @@ function vMas(){
 }
 function vAcercaDe(){
   var body='';
-  body+='<div class="card center"><img src="logo.png" alt="Égida" style="width:84px;height:84px;border-radius:20px"><b style="font-size:20px;display:block;margin-top:8px">Égida</b><div class="muted">El amparo del maestro · Versión 1.0</div><small class="muted">Trabaja sin conexión · se actualiza con internet</small></div>';
+  body+='<div class="card center"><img src="logo.png" alt="Égida" style="width:84px;height:84px;border-radius:20px"><b style="font-size:20px;display:block;margin-top:8px">Égida</b><div class="muted">El amparo del maestro · Versión 1.1</div><small class="muted">Trabaja sin conexión · se actualiza con internet</small></div>';
   body+='<button class="btn line" onclick="go(\'bienvenida\')">✏️ Editar mis datos</button>';
   body+='<div class="card"><h3 style="margin:0 0 6px">📱 ¿Qué es?</h3><p class="muted" style="margin:0">Reúne en un solo lugar lo que un profesor usa cada día: horario, planeadores, evidencias, mensajes a acudientes, documentos del MEN y un <b>Asistente PIAR</b> para la inclusión. Funciona sin conexión; solo necesita internet para actualizarse.</p></div>';
   body+='<div class="card"><h3 style="margin:0 0 6px">💜 ¿Por qué nace?</h3><p class="muted" style="margin:0">Égida nace del respeto por la labor docente. Enseñar bien exige tiempo, y gran parte de ese tiempo se va en organizar, documentar y buscar recursos. Égida reúne todo eso en una herramienta clara y ordenada, pensada desde la realidad del aula colombiana, para que el profesor dedique su energía a lo que de verdad transforma: acompañar a sus estudiantes.</p></div>';
   body+='<div class="card"><h3 style="margin:0 0 6px">🔒 Privacidad</h3><p class="muted" style="margin:0">Tus datos y los de tus estudiantes <b>viven solo en tu teléfono</b>. Nada se sube sin tu permiso; las copias de seguridad las haces tú.</p></div>';
   body+='<div class="card"><h3 style="margin:0 0 6px">🏢 Hecha por DREAMHELL Software</h3><p class="muted" style="margin:0 0 8px">Empresa de software que responde a distintas necesidades: <b>ciberseguridad</b>, <b>mantenimiento de computadores</b>, <b>software para psicólogos</b> y <b>software financiero</b>, entre otras.</p><p class="muted" style="margin:0"><b>Desarrollado por A. N.</b></p></div>';
-  body+='<p class="muted" style="text-align:center">© DREAMHELL Software · Égida 1.0</p>';
+  body+='<div class="card"><h3 style="margin:0 0 6px">✨ Más de DREAMHELL</h3>'+
+    '<p class="muted" style="margin:0 0 8px">Otras soluciones que hacemos, todas pensadas para funcionar sin complicaciones:</p>'+
+    '<p class="muted" style="margin:0 0 6px">🌱 <b>Amire</b> — bienestar emocional, privado y sin internet.</p>'+
+    '<p class="muted" style="margin:0 0 6px">🧠 <b>MindCore</b> — herramienta para profesionales de psicología.</p>'+
+    '<p class="muted" style="margin:0 0 6px">💵 <b>Finance</b> — las cuentas de tu negocio sin internet.</p>'+
+    '<p class="muted" style="margin:0 0 6px">🛡️ <b>LEVIATHAN</b> — protección de tu celular.</p>'+
+    '<p class="muted" style="margin:0 0 6px">🔐 <b>Ciberseguridad</b> — revisamos tu red, Wi-Fi y cámaras y te damos un informe de mejoras.</p>'+
+    '<p class="muted" style="margin:0 0 6px">💻 <b>Computadores al día</b> — mantenimiento y puesta a punto.</p>'+
+    '<p class="muted" style="margin:0 0 10px">🧩 <b>Software a tu medida</b> — lo construimos para lo que necesitas.</p>'+
+    '<p class="muted" style="margin:0"><b>WhatsApp:</b> ＠isaak_182</p></div>';
+  body+='<p class="muted" style="text-align:center">© DREAMHELL Software · Égida 1.1</p>';
   return shell('Acerca de','', body, true);
 }
 function toggleTheme(){ S.tema = S.tema==='noche'?'dia':'noche'; save(); applyTheme(); render(); }
